@@ -33,6 +33,7 @@
       <div class="segmented" role="tablist" aria-label="학습 모드">
         <button type="button" class="active" data-mode="daily">오늘 레슨</button>
         <button type="button" data-mode="expected">예상문제 Test</button>
+        <button type="button" data-mode="mock">HSK 3급 모의고사</button>
       </div>
     </section>
 
@@ -74,6 +75,29 @@
       <div class="row-actions">
         <button type="button" id="prev-question" class="secondary">이전</button>
         <button type="button" id="next-question" class="secondary">다음</button>
+      </div>
+    </section>
+
+    <section class="panel prompt-panel hidden" id="mock-panel">
+      <div class="section-heading">
+        <h2>HSK 말하기 3급 실전 모의고사</h2>
+        <span class="badge neutral" id="mock-state">자료 필요</span>
+      </div>
+      <p class="hint">공식 샘플의 문제·음원은 재배포 허용 조건을 확인해야 합니다. 보유한 개인 학습용 세트 JSON을 이 기기에서만 불러와 진행하세요.</p>
+      <div class="row-actions">
+        <label class="ghost-link" for="mock-file">시험 세트 불러오기</label>
+        <input id="mock-file" class="visually-hidden" type="file" accept="application/json">
+        <button type="button" class="secondary" id="download-mock-template">세트 양식 받기</button>
+      </div>
+      <div id="mock-summary" class="prompt-card">HSK 말하기 3급은 반복 8문항, 그림 묘사 5문항, 질문 답변 2문항으로 구성됩니다.</div>
+      <div class="row-actions">
+        <button type="button" id="start-mock" disabled>모의고사 시작</button>
+        <button type="button" id="reset-mock" class="secondary" disabled>처음으로</button>
+      </div>
+      <div id="mock-item" class="prompt-card hidden"></div>
+      <div class="row-actions">
+        <button type="button" id="prev-mock-question" class="secondary" disabled>이전 문항</button>
+        <button type="button" id="next-mock-question" class="secondary" disabled>다음 문항</button>
       </div>
     </section>
 

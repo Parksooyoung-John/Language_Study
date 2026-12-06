@@ -1,0 +1,23 @@
+{
+  "schema_version": "hsk-speaking-level-3-test-set-v1",
+  "title": "HSK 말하기 3급 공식 샘플 - 개인 학습용",
+  "source_url": "https://www.chinesetest.cn/HSKK/1?lang=en",
+  "rights_note": "공식 샘플 자료의 이용 조건을 확인한 뒤 개인 학습 범위에서만 사용하세요. 이 양식에는 공식 문제·이미지·음원이 포함되지 않습니다.",
+  "items": [
+    { "item_id": "repeat_01", "part": "listen_repeat", "label": "1부 · 듣고 따라 말하기 1", "prompt_hanzi": "", "prompt_pinyin": "", "prompt_ko": "공식 샘플의 문장을 입력하세요.", "audio_url": "", "time_limit_sec": 10 },
+    { "item_id": "repeat_02", "part": "listen_repeat", "label": "1부 · 듣고 따라 말하기 2", "prompt_hanzi": "", "prompt_pinyin": "", "prompt_ko": "공식 샘플의 문장을 입력하세요.", "audio_url": "", "time_limit_sec": 10 },
+    { "item_id": "repeat_03", "part": "listen_repeat", "label": "1부 · 듣고 따라 말하기 3", "prompt_hanzi": "", "prompt_pinyin": "", "prompt_ko": "공식 샘플의 문장을 입력하세요.", "audio_url": "", "time_limit_sec": 10 },
+    { "item_id": "repeat_04", "part": "listen_repeat", "label": "1부 · 듣고 따라 말하기 4", "prompt_hanzi": "", "prompt_pinyin": "", "prompt_ko": "공식 샘플의 문장을 입력하세요.", "audio_url": "", "time_limit_sec": 10 },
+    { "item_id": "repeat_05", "part": "listen_repeat", "label": "1부 · 듣고 따라 말하기 5", "prompt_hanzi": "", "prompt_pinyin": "", "prompt_ko": "공식 샘플의 문장을 입력하세요.", "audio_url": "", "time_limit_sec": 10 },
+    { "item_id": "repeat_06", "part": "listen_repeat", "label": "1부 · 듣고 따라 말하기 6", "prompt_hanzi": "", "prompt_pinyin": "", "prompt_ko": "공식 샘플의 문장을 입력하세요.", "audio_url": "", "time_limit_sec": 10 },
+    { "item_id": "repeat_07", "part": "listen_repeat", "label": "1부 · 듣고 따라 말하기 7", "prompt_hanzi": "", "prompt_pinyin": "", "prompt_ko": "공식 샘플의 문장을 입력하세요.", "audio_url": "", "time_limit_sec": 10 },
+    { "item_id": "repeat_08", "part": "listen_repeat", "label": "1부 · 듣고 따라 말하기 8", "prompt_hanzi": "", "prompt_pinyin": "", "prompt_ko": "공식 샘플의 문장을 입력하세요.", "audio_url": "", "time_limit_sec": 10 },
+    { "item_id": "picture_01", "part": "picture_description", "label": "2부 · 그림 묘사 1", "prompt_hanzi": "", "prompt_pinyin": "", "prompt_ko": "공식 샘플의 그림을 보고 한 문장으로 말하세요.", "image_url": "", "time_limit_sec": 15 },
+    { "item_id": "picture_02", "part": "picture_description", "label": "2부 · 그림 묘사 2", "prompt_hanzi": "", "prompt_pinyin": "", "prompt_ko": "공식 샘플의 그림을 보고 한 문장으로 말하세요.", "image_url": "", "time_limit_sec": 15 },
+    { "item_id": "picture_03", "part": "picture_description", "label": "2부 · 그림 묘사 3", "prompt_hanzi": "", "prompt_pinyin": "", "prompt_ko": "공식 샘플의 그림을 보고 한 문장으로 말하세요.", "image_url": "", "time_limit_sec": 15 },
+    { "item_id": "picture_04", "part": "picture_description", "label": "2부 · 그림 묘사 4", "prompt_hanzi": "", "prompt_pinyin": "", "prompt_ko": "공식 샘플의 그림을 보고 한 문장으로 말하세요.", "image_url": "", "time_limit_sec": 15 },
+    { "item_id": "picture_05", "part": "picture_description", "label": "2부 · 그림 묘사 5", "prompt_hanzi": "", "prompt_pinyin": "", "prompt_ko": "공식 샘플의 그림을 보고 한 문장으로 말하세요.", "image_url": "", "time_limit_sec": 15 },
+    { "item_id": "answer_01", "part": "answer_questions", "label": "3부 · 질문 답변 1", "prompt_hanzi": "", "prompt_pinyin": "", "prompt_ko": "공식 샘플의 질문을 입력하세요.", "time_limit_sec": 90 },
+    { "item_id": "answer_02", "part": "answer_questions", "label": "3부 · 질문 답변 2", "prompt_hanzi": "", "prompt_pinyin": "", "prompt_ko": "공식 샘플의 질문을 입력하세요.", "time_limit_sec": 90 }
+  ]
+}

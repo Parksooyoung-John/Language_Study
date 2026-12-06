@@ -1,5 +1,6 @@
 const SETTINGS_KEY = "hskk_trainer_settings";
 const HISTORY_KEY = "hskk_trainer_sessions";
+const MOCK_SET_KEY = "hskk_hsk3_mock_set";
 const DEFAULT_API_BASE = "https://hskk-ai-speaking-trainer.vercel.app";
 
 const params = new URLSearchParams(window.location.search);
@@ -13,6 +14,9 @@ const state = {
   lessonDetail: null,
   level: "intermediate",
   questionIndex: 0,
+  mockSet: null,
+  mockStartedAt: null,
+  mockTimer: null,
   mediaRecorder: null,
   chunks: [],
   audioBlob: null,
@@ -73,6 +77,18 @@ const questions = {
       prompt_ko: "AI로 외국어를 공부하는 장단점은 무엇이라고 생각하나요?",
       time_limit_sec: 90,
     },
+  ],
+};
+
+const hsk3Template = {
+  schema_version: "hsk-speaking-level-3-test-set-v1",
+  title: "HSK 말하기 3급 공식 샘플 - 개인 학습용",
+  source_url: "https://www.chinesetest.cn/HSKK/1?lang=en",
+  rights_note: "공식 샘플 자료의 이용 조건을 확인한 뒤 개인 학습 범위에서만 사용하세요. 이 양식에는 공식 문제·이미지·음원이 포함되지 않습니다.",
+  items: [
+    ...Array.from({ length: 8 }, (_, index) => ({ item_id: `repeat_${String(index + 1).padStart(2, "0")}`, part: "listen_repeat", label: `1부 · 듣고 따라 말하기 ${index + 1}`, prompt_hanzi: "", prompt_pinyin: "", prompt_ko: "공식 샘플의 문장을 입력하세요.", audio_url: "", time_limit_sec: 10 })),
+    ...Array.from({ length: 5 }, (_, index) => ({ item_id: `picture_${String(index + 1).padStart(2, "0")}`, part: "picture_description", label: `2부 · 그림 묘사 ${index + 1}`, prompt_hanzi: "", prompt_pinyin: "", prompt_ko: "공식 샘플의 그림을 보고 한 문장으로 말하세요.", image_url: "", time_limit_sec: 15 })),
+    ...Array.from({ length: 2 }, (_, index) => ({ item_id: `answer_${String(index + 1).padStart(2, "0")}`, part: "answer_questions", label: `3부 · 질문 답변 ${index + 1}`, prompt_hanzi: "", prompt_pinyin: "", prompt_ko: "공식 샘플의 질문을 입력하세요.", time_limit_sec: 90 })),
   ],
 };
 
@@ -241,6 +257,7 @@ function lessonItems(items, label) {
 }
 
 function currentQuestionList() {
+  if (state.mode === "mock") return state.mockSet?.items || [];
   const lessonQuestions = lessonExpectedQuestions(state.level);
   return lessonQuestions.length ? lessonQuestions : (questions[state.level] || questions.intermediate);
 }
@@ -306,19 +323,26 @@ function renderQuestion() {
   const list = currentQuestionList();
   const item = list[state.questionIndex] || list[0];
   if (!item) return;
-  $("#test-item").innerHTML = `
+  const target = state.mode === "mock" ? $("#mock-item") : $("#test-item");
+  target.innerHTML = `
     <div class="question-meta">
       <span>${escapeHtml(item.label)}</span>
-      <span>${escapeHtml(item.level_label || state.level)}</span>
+      <span>${escapeHtml(item.level_label || (state.mode === "mock" ? "HSK 말하기 3급" : state.level))}</span>
       <span>${item.time_limit_sec}s</span>
     </div>
     <div class="hanzi">${escapeHtml(item.prompt_hanzi)}</div>
     <div class="pinyin">${escapeHtml(item.prompt_pinyin)}</div>
     <p class="muted">${escapeHtml(item.prompt_ko)}</p>
+    ${item.image_url ? `<img class="lesson-visual" src="${escapeHtml(item.image_url)}" alt="그림 묘사 문제">` : ""}
+    ${item.audio_url ? `<audio class="mock-audio" controls preload="metadata" src="${escapeHtml(item.audio_url)}"></audio>` : ""}
   `;
 }
 
 function currentPrompt() {
+  if (state.mode === "mock") {
+    const list = currentQuestionList();
+    return list[state.questionIndex] || list[0];
+  }
   if (state.mode === "expected") {
     const list = currentQuestionList();
     return list[state.questionIndex] || list[0];
@@ -336,11 +360,92 @@ function currentPrompt() {
 }
 
 function activateMode(mode) {
+  stopMockTimer();
   state.mode = mode;
   document.querySelectorAll("[data-mode]").forEach((item) => item.classList.toggle("active", item.dataset.mode === mode));
   $("#lesson-panel").classList.toggle("hidden", mode !== "daily");
   $("#expected-panel").classList.toggle("hidden", mode !== "expected");
+  $("#mock-panel").classList.toggle("hidden", mode !== "mock");
+  if (mode === "mock") renderMock();
   renderQuestion();
+}
+
+function validateMockSet(value) {
+  const items = value?.items;
+  if (!Array.isArray(items) || items.length !== 15) return "시험 세트에는 정확히 15문항이 필요합니다.";
+  const counts = items.reduce((total, item) => {
+    total[item.part] = (total[item.part] || 0) + 1;
+    return total;
+  }, {});
+  if (counts.listen_repeat !== 8 || counts.picture_description !== 5 || counts.answer_questions !== 2) {
+    return "HSK 말하기 3급 구성(반복 8 · 그림 묘사 5 · 질문 답변 2)과 일치하지 않습니다.";
+  }
+  if (items.some((item) => !item.item_id || !item.label || !item.prompt_ko || !Number.isFinite(Number(item.time_limit_sec)))) {
+    return "각 문항에는 ID, 제목, 안내문, 응답 시간이 필요합니다.";
+  }
+  return "";
+}
+
+function renderMock() {
+  const set = state.mockSet;
+  $("#start-mock").disabled = !set;
+  $("#reset-mock").disabled = !set;
+  $("#mock-item").classList.toggle("hidden", !set);
+  if (!set) {
+    $("#mock-state").textContent = "자료 필요";
+    $("#mock-state").className = "badge neutral";
+    $("#mock-summary").textContent = "공식 자료의 PDF·음원에서 개인 학습용 JSON 세트를 만든 뒤 불러오세요. 양식에는 실제 문제나 음원이 포함되지 않습니다.";
+    $("#prev-mock-question").disabled = true;
+    $("#next-mock-question").disabled = true;
+    return;
+  }
+  const item = currentQuestionList()[state.questionIndex] || set.items[0];
+  $("#mock-state").textContent = `${state.questionIndex + 1} / 15`;
+  $("#mock-state").className = "badge ok";
+  $("#mock-summary").textContent = `${set.title || "HSK 말하기 3급"} · 반복 8 · 그림 묘사 5 · 질문 답변 2 · 공식 성적이 아닌 연습용 평가입니다.`;
+  if (item) renderQuestion();
+  $("#prev-mock-question").disabled = state.questionIndex === 0;
+  $("#next-mock-question").disabled = state.questionIndex >= set.items.length - 1;
+}
+
+function startMock() {
+  if (!state.mockSet) return;
+  state.questionIndex = 0;
+  state.mockStartedAt = new Date().toISOString();
+  setStatus("모의고사를 시작했습니다. 각 문항의 음원을 듣고 응답을 녹음하세요.");
+  renderMock();
+}
+
+function resetMock() {
+  stopMockTimer();
+  state.questionIndex = 0;
+  state.mockStartedAt = null;
+  retryRecording();
+  renderMock();
+  setStatus("모의고사를 처음 문항으로 되돌렸습니다.");
+}
+
+function stopMockTimer() {
+  if (state.mockTimer) clearInterval(state.mockTimer);
+  state.mockTimer = null;
+}
+
+function startMockTimer() {
+  stopMockTimer();
+  if (state.mode !== "mock") return;
+  const item = currentPrompt();
+  let remaining = Number(item?.time_limit_sec) || 0;
+  if (!remaining) return;
+  $("#recording-meta").textContent = `남은 응답 시간 ${remaining}초`;
+  state.mockTimer = setInterval(() => {
+    remaining -= 1;
+    $("#recording-meta").textContent = `남은 응답 시간 ${Math.max(remaining, 0)}초`;
+    if (remaining <= 0) {
+      stopMockTimer();
+      stopRecording();
+      setStatus("응답 시간이 끝나 녹음을 자동으로 정지했습니다.");
+    }
+  }, 1000);
 }
 
 function canEvaluate() {
@@ -384,6 +489,7 @@ async function startRecording() {
       setStatus(state.audioBlob.size < 1024 ? "녹음 파일이 너무 짧습니다. 3초 이상 다시 녹음하세요." : "재생 후 평가할 수 있습니다.", state.audioBlob.size < 1024 ? "error" : "info");
     };
     state.mediaRecorder.start();
+    startMockTimer();
     $("#start-recording").disabled = true;
     $("#stop-recording").disabled = false;
     $("#retry-recording").disabled = true;
@@ -399,6 +505,7 @@ async function startRecording() {
 
 function stopRecording() {
   if (state.mediaRecorder?.state === "recording") {
+    stopMockTimer();
     state.mediaRecorder.stop();
     $("#start-recording").disabled = false;
     $("#stop-recording").disabled = true;
@@ -406,6 +513,7 @@ function stopRecording() {
 }
 
 function retryRecording() {
+  stopMockTimer();
   state.audioBlob = null;
   state.audioFileName = "hskk-recording.webm";
   state.chunks = [];
@@ -519,8 +627,8 @@ async function runEvaluation() {
 
     setStatus("AI 평가를 실행하는 중입니다.");
     const payload = {
-      mode: state.mode === "expected" ? "expected_question_test" : "daily_lesson",
-      level: state.mode === "expected" ? state.level : "intermediate",
+      mode: state.mode === "expected" ? "expected_question_test" : (state.mode === "mock" ? "hsk_speaking_level_3_mock" : "daily_lesson"),
+      level: state.mode === "expected" ? state.level : (state.mode === "mock" ? "hsk-speaking-level-3" : "intermediate"),
       lesson: state.lessonDetail || state.lesson,
       prompt: currentPrompt(),
       transcript,
@@ -727,6 +835,43 @@ function bindEvents() {
     const list = currentQuestionList();
     state.questionIndex = Math.min(list.length - 1, state.questionIndex + 1);
     renderQuestion();
+    if (state.mode === "mock") renderMock();
+  });
+
+  $("#mock-file").addEventListener("change", async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const value = JSON.parse(await file.text());
+      const error = validateMockSet(value);
+      if (error) throw new Error(error);
+      state.mockSet = value;
+      state.questionIndex = 0;
+      writeJson(MOCK_SET_KEY, value);
+      renderMock();
+      setStatus("HSK 말하기 3급 시험 세트를 불러왔습니다.");
+    } catch (error) {
+      state.mockSet = null;
+      renderMock();
+      setStatus(`시험 세트를 불러오지 못했습니다: ${escapeHtml(error.message)}`, "error");
+    } finally {
+      event.target.value = "";
+    }
+  });
+  $("#download-mock-template").addEventListener("click", () => {
+    downloadJson("hsk3-speaking-test-set-template.json", hsk3Template);
+  });
+  $("#start-mock").addEventListener("click", startMock);
+  $("#reset-mock").addEventListener("click", resetMock);
+  $("#prev-mock-question").addEventListener("click", () => {
+    state.questionIndex = Math.max(0, state.questionIndex - 1);
+    retryRecording();
+    renderMock();
+  });
+  $("#next-mock-question").addEventListener("click", () => {
+    state.questionIndex = Math.min(state.mockSet.items.length - 1, state.questionIndex + 1);
+    retryRecording();
+    renderMock();
   });
 
   $("#start-recording").addEventListener("click", startRecording);
@@ -761,6 +906,8 @@ function bindEvents() {
 }
 
 bindEvents();
+const savedMockSet = readJson(MOCK_SET_KEY, null);
+if (!validateMockSet(savedMockSet)) state.mockSet = savedMockSet;
 activateMode(state.mode);
 loadLesson();
 renderQuestion();
